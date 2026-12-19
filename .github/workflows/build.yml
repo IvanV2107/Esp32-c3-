@@ -1,0 +1,26 @@
+name: Build firmware
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install core and libraries
+        run: |
+          URL=https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index --additional-urls $URL
+          arduino-cli core install esp32:esp32@2.0.17 --additional-urls $URL
+          arduino-cli lib install U8g2 ArduinoJson
+      - name: Compile
+        run: |
+          arduino-cli compile \
+            --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc \
+            --export-binaries voice_search_c3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: voice_search_c3/build/**/*.bin
